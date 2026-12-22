@@ -1,5 +1,5 @@
-import { RefreshCw, Star, Code2, Users, FolderGit2, GitBranch, TriangleAlert } from 'lucide-react'
-import { useGithub } from '../hooks'
+import { Activity, RefreshCw, Star, Code2, Users, FolderGit2, GitBranch, TriangleAlert } from 'lucide-react'
+import { useGithub, useGithubContributions } from '../hooks'
 import { relativeZeit, GITHUB_USER } from '../github'
 import { GithubIcon } from './icons'
 import { Section, SectionHeading, Reveal } from './Primitives'
@@ -87,9 +87,9 @@ const SPRACHFARBEN = {
 
 const farbe = (name) => SPRACHFARBEN[name] ?? '#6f7a92'
 
-function Kachel({ icon: Icon, wert, label, laedt }) {
+function Kachel({ icon: Icon, wert, label, laedt, className = '' }) {
   return (
-    <div className="rounded-2xl border border-ink-700 bg-ink-850/50 p-5 backdrop-blur-sm transition-colors duration-300 hover:border-ink-600">
+    <div className={`rounded-2xl border border-ink-700 bg-ink-850/50 p-5 backdrop-blur-sm transition-colors duration-300 hover:border-ink-600 ${className}`}>
       <Icon size={16} className="mb-3 text-beam-400" />
       <div className="font-mono text-2xl font-bold text-mist-100 sm:text-3xl tabular-nums">
         {laedt ? <span className="inline-block h-7 w-12 animate-pulse rounded bg-ink-700" /> : wert}
@@ -226,6 +226,7 @@ function Aktivitaet({ eintraege, laedt }) {
 
 export default function Github() {
   const { status, daten, fehler, neuLaden } = useGithub()
+  const beitraege = useGithubContributions()
   const laedt = status === 'laden'
   const aktualisiert = status === 'aktualisiert'
 
@@ -235,7 +236,7 @@ export default function Github() {
         index="02"
         kicker="GitHub"
         title="Woran ich gerade arbeite"
-        lead="Diese Zahlen kommen direkt aus der öffentlichen GitHub-API — kein von Hand gepflegter Stand."
+        lead="Aktuelle Zahlen aus meinem GitHub-Profil und meinen öffentlichen Repositories."
       />
 
       <Reveal>
@@ -269,17 +270,20 @@ export default function Github() {
                     }`}
                   />
                 </span>
-                {laedt ? 'lädt …' : daten?.stand ? `Stand ${relativeZeit(daten.stand)}` : 'live'}
+                {laedt ? 'lädt …' : daten?.stand ? `Repo-Daten ${relativeZeit(daten.stand)}` : 'Repo-Daten'}
               </span>
 
               <button
                 type="button"
-                onClick={neuLaden}
-                disabled={laedt || aktualisiert}
+                onClick={() => {
+                  neuLaden()
+                  beitraege.neuLaden()
+                }}
+                disabled={laedt || aktualisiert || beitraege.laedt}
                 aria-label="Daten neu laden"
                 className="grid size-9 place-items-center rounded-lg border border-ink-700 text-mist-500 transition-all hover:border-ink-600 hover:text-mist-200 disabled:opacity-40"
               >
-                <RefreshCw size={14} className={aktualisiert || laedt ? 'animate-spin' : ''} />
+                <RefreshCw size={14} className={aktualisiert || laedt || beitraege.laedt ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>
@@ -292,7 +296,7 @@ export default function Github() {
                 <p className="text-sm leading-relaxed text-mist-400">
                   {fehler === 'ratelimit'
                     ? 'Das Anfragekontingent der GitHub-API ist für den Moment erschöpft — GitHub erlaubt ohne Anmeldung 60 Abrufe pro Stunde.'
-                    : 'GitHub ist gerade nicht erreichbar.'}{' '}
+                    : 'Die öffentliche GitHub-API ist gerade nicht erreichbar.'}{' '}
                   {daten
                     ? 'Angezeigt wird der zuletzt geladene Stand.'
                     : 'Die Zahlen erscheinen, sobald der Abruf wieder klappt.'}
@@ -301,12 +305,26 @@ export default function Github() {
             )}
 
             {/* Kennzahlen */}
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+              <Kachel
+                icon={Activity}
+                className="col-span-2 lg:col-span-1"
+                laedt={beitraege.laedt && !beitraege.daten}
+                label="Beiträge in den letzten 12 Monaten"
+                wert={beitraege.daten ? beitraege.daten.total.toLocaleString('de-DE') : '—'}
+              />
               <Kachel icon={FolderGit2} laedt={laedt} label="Öffentliche Repositories" wert={daten?.profil?.repos ?? '—'} />
               <Kachel icon={Code2}      laedt={laedt} label="Sprachen im Einsatz"       wert={daten?.sprachen?.length ?? '—'} />
               <Kachel icon={Star}       laedt={laedt} label="Sterne insgesamt"          wert={daten?.sterne ?? '—'} />
               <Kachel icon={Users}      laedt={laedt} label="Follower"                  wert={daten?.profil?.followers ?? '—'} />
             </div>
+            <p className="mt-3 text-xs leading-relaxed text-mist-500">
+              Die Beitragssumme stammt aus dem GitHub-Profil und umfasst auch freigegebene, anonymisierte private Beiträge.
+              {beitraege.daten && ` Stand ${relativeZeit(beitraege.daten.stand)}.`}
+              {beitraege.fehler && (beitraege.daten
+                ? ' Der Abruf ist vorübergehend fehlgeschlagen.'
+                : ' Die Beitragssumme ist gerade nicht verfügbar.')}
+            </p>
 
             {/* Sprachen und Aktivität */}
             <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-12">

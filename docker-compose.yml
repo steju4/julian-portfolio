@@ -1,4 +1,17 @@
 services:
+  github-contributions:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: contributions
+    image: julian-portfolio-contributions:latest
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
   portfolio:
     build:
       context: .
@@ -6,6 +19,8 @@ services:
     image: julian-portfolio:latest
     container_name: julian-portfolio
     restart: unless-stopped
+    depends_on:
+      - github-contributions
 
     # Der Nginx Proxy Manager erreicht den Container hierüber.
     #
@@ -23,6 +38,7 @@ services:
 
     # networks:
     #   - proxy
+    #   - default
 
     healthcheck:
       test: ['CMD', 'wget', '--quiet', '--tries=1', '--spider', 'http://127.0.0.1/healthz']

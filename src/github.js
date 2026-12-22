@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
 //  Live-Daten von GitHub
 //
-//  Die Seite ist rein statisch — es gibt keinen Server, der Daten vorhalten
-//  könnte. Die Zahlen kommen deshalb direkt aus der öffentlichen GitHub-API,
-//  abgefragt aus dem Browser der Besucher.
+//  Die öffentlichen Repository- und Profildaten kommen direkt aus der
+//  GitHub-REST-API, abgefragt aus dem Browser der Besucher. Die Beitragssumme
+//  des öffentlichen GitHub-Kalenders wird separat serverseitig geladen.
 //
 //  Wichtig dabei: Ohne Zugangstoken erlaubt GitHub nur 60 Anfragen pro Stunde
 //  und IP-Adresse. Ein Token darf in einer statischen Seite nicht liegen, weil

@@ -3,7 +3,7 @@
 Persönliche Portfolio-Website von **Julian Stengele** — dualer Informatik-Student
 an der DHBW Friedrichshafen (Kurs TIK24, Schwerpunkt Künstliche Intelligenz).
 
-Single-Page-Site, rein statisch, ohne Backend und mit Cloudflare Web Analytics. Gebaut als
+Single-Page-Site mit statischer Auslieferung, einem kleinen Dienst für den GitHub-Beitragszähler und Cloudflare Web Analytics. Gebaut als
 React-Anwendung und ausgeliefert aus einem schlanken `nginx:alpine`-Container
 auf dem eigenen Homeserver.
 
@@ -174,11 +174,23 @@ durchsucht, findet hier nichts.
 Der Abschnitt „GitHub" auf der Seite zeigt echte Zahlen, keine gepflegte
 Liste: öffentliche Repositories, Sterne, Forks, Follower, die Verteilung der
 Sprachen, die zuletzt bearbeiteten Repositories und die letzte öffentliche
-Aktivität. Auch der Hinweis oben im Einstiegsbereich („Zuletzt aktiv auf
-GitHub · vor …") stammt aus derselben Abfrage.
+Aktivität. Auch der Hinweis zur letzten öffentlichen GitHub-Aktivität oben im
+Einstiegsbereich stammt aus derselben Abfrage.
 
-Die Daten holt der Browser der Besucher direkt von `api.github.com`. Die
-gesamte Logik liegt in [`src/github.js`](src/github.js).
+Die öffentlichen Repository- und Profildaten holt der Browser der Besucher direkt von
+`api.github.com`. Die Logik liegt in [`src/github.js`](src/github.js).
+
+Die Beitragssumme der letzten zwölf Monate stammt direkt aus dem öffentlich
+sichtbaren GitHub-Beitragskalender (`github.com/users/steju4/contributions`).
+Bei aktivierter Anzeige privater Beiträge auf dem GitHub-Profil sind deren
+anonymisierte Zahlen bereits enthalten. Der interne Docker-Dienst liest die
+Summe aus der Überschrift des Kalenders und liefert sie über
+`/api/github/contributions` als JSON aus. Dafür ist kein GitHub-Token erforderlich.
+Der Dienst speichert erfolgreiche Abfragen 30 Minuten im Arbeitsspeicher, teilt
+gleichzeitige Abrufe und liefert im Fehlerfall den letzten bekannten Stand mit
+Zeitstempel aus. Falls GitHub die Struktur des Kalenders ändert oder kein gültiger
+Stand vorhanden ist, erscheint bei der Beitragssumme ein Hinweis.
+Vite stellt denselben Endpunkt bei `npm run dev` und `npm run preview` bereit.
 
 ### Wie das Kontingent geschont wird
 
@@ -188,11 +200,11 @@ gesamte Logik liegt in [`src/github.js`](src/github.js).
 - Schlägt der Abruf fehl, bleibt der letzte bekannte Stand stehen — die Seite
   wird nie leer.
 
-Der Abruf ist zusätzlich in der Content-Security-Policy freigegeben; das ist
-die einzige externe Verbindung, die die Seite herstellt:
+Der öffentliche REST-Abruf ist zusätzlich in der Content-Security-Policy
+freigegeben. Der Beitragszähler nutzt die bestehende Freigabe für `'self'`.
 
 ```
-connect-src 'self' https://api.github.com;
+connect-src 'self' https://api.github.com https://cloudflareinsights.com;
 ```
 
 ## Projektstruktur
@@ -200,13 +212,15 @@ connect-src 'self' https://api.github.com;
 ```
 .
 ├── DEPLOYMENT.md            kurze Befehlsfolge für das Deployment
-├── Dockerfile               zweistufiger Build: Node -> nginx:alpine
+├── Dockerfile               Build, nginx-Laufzeit und interner Beitragsdienst
 ├── docker-compose.yml       Betrieb auf dem Homeserver
 ├── nginx.conf               Auslieferung, Caching, Kompression
 ├── security-headers.conf    Sicherheits-Header (bewusst separat, siehe unten)
 ├── index.html               HTML-Grundgerüst, Meta-Angaben, JSON-LD
 ├── scripts/
-│   └── prerender.mjs        rendert die Seite beim Bauen zu HTML
+│   ├── prerender.mjs        rendert die Seite beim Bauen zu HTML
+│   ├── github-contributions.mjs  Abruf und Cache der Beitragssumme
+│   └── serve-contributions.mjs    interner JSON-Endpunkt
 ├── public/
 │   ├── favicon.svg          Monogramm als Favicon
 │   ├── apple-touch-icon.png Icon für iPhone und iPad (180x180)
@@ -276,12 +290,12 @@ Das spart den Umweg über einen Drittanbieter, vermeidet die bekannte
 datenschutzrechtliche Grauzone beim Einbinden von Google Fonts und macht die
 Seite unabhängig von der Erreichbarkeit fremder Server.
 
-**GitHub-Daten kommen aus dem Browser, nicht vom Server.**
-Eine statische Seite kann kein Geheimnis hüten, deshalb laufen die Abfragen
-unangemeldet aus dem Browser der Besucher. Ein 403 der GitHub-API wird dabei
+**Öffentliche GitHub-REST-Daten kommen aus dem Browser.**
+Die Abfragen laufen unangemeldet aus dem Browser der Besucher. Ein 403 der GitHub-API wird dabei
 als erschöpftes Kontingent gewertet: Der Header `x-ratelimit-remaining` ist
 über CORS nicht immer lesbar, und ein 403 auf diesen öffentlichen Endpunkten
-hat praktisch keine andere Ursache.
+hat praktisch keine andere Ursache. Die Beitragssumme wird separat über den
+internen Dienst vom öffentlichen Kalender geladen.
 
 ---
 

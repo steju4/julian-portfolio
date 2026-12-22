@@ -1,9 +1,22 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { contributionsMiddleware } from './scripts/github-contributions.mjs'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: 'github-contributions',
+      configureServer(server) {
+        server.middlewares.use(contributionsMiddleware)
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use(contributionsMiddleware)
+      },
+    },
+  ],
   build: {
     outDir: 'dist',
     sourcemap: false,

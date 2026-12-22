@@ -140,8 +140,8 @@ export const projects = [
       'Die Seite, auf der du gerade bist — statisch gebaut, in einen schlanken Container gepackt und auf dem eigenen Homeserver ausgeliefert.',
     details: [
       'React mit Vite und Tailwind, zweistufiges Docker-Image mit nginx als Laufzeit. Von außen erreichbar über Nginx Proxy Manager und Cloudflare Tunnel.',
-      'Die GitHub-Zahlen weiter oben werden live aus der öffentlichen API geladen, nicht von Hand gepflegt.',
-      'Schriften und statische Inhalte werden selbst gehostet. GitHub-Zahlen kommen aus der öffentlichen GitHub-API; Cloudflare Web Analytics erfasst Seitenaufrufe und Ladezeiten ohne Cookies.',
+      'Die GitHub-Zahlen werden aus der öffentlichen API und dem öffentlich sichtbaren Beitragskalender geladen. Die Beitragssumme umfasst auch freigegebene anonymisierte private Beiträge.',
+      'Schriften und statische Inhalte werden selbst gehostet. Cloudflare Web Analytics erfasst Seitenaufrufe und Ladezeiten ohne Cookies.',
       'Entstanden in Zusammenarbeit mit Claude Code.',
     ],
     tech: ['React', 'Vite', 'Tailwind CSS', 'Docker', 'nginx', 'Cloudflare Tunnel'],

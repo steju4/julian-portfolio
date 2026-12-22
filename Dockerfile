@@ -1,5 +1,13 @@
 # syntax=docker/dockerfile:1
 
+# Kleiner interner Dienst für die öffentlich sichtbare GitHub-Beitragssumme.
+FROM node:22-alpine AS contributions
+WORKDIR /app
+COPY scripts/github-contributions.mjs scripts/serve-contributions.mjs ./
+USER node
+EXPOSE 3000
+CMD ["node", "serve-contributions.mjs"]
+
 # ---------------------------------------------------------------------------
 #  Stufe 1 — Build
 #  Erzeugt den statischen Produktions-Build unter /app/dist

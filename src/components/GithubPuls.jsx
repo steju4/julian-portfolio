@@ -36,7 +36,7 @@ export default function GithubPuls() {
       </span>
 
       <GithubIcon size={12} className="text-mist-500 transition-colors group-hover:text-beam-300" />
-      <span className="truncate">Zuletzt aktiv auf GitHub · {wann}</span>
+      <span className="truncate">Letzte öffentliche GitHub-Aktivität · {wann}</span>
     </a>
   )
 }

@@ -112,7 +112,9 @@ export default function Datenschutz() {
           Der Abschnitt „GitHub" auf der Startseite zeigt aktuelle Zahlen zu meinen
           öffentlichen Projekten. Diese Zahlen werden <strong>direkt vom Browser der
           Besucherinnen und Besucher</strong> bei der öffentlichen Schnittstelle von GitHub
-          abgerufen — nicht über meinen Server.
+          abgerufen. Die anonymisierte Beitragssumme aus meinem öffentlichen GitHub-Profil
+          wird serverseitig abgerufen und für 30 Minuten zwischengespeichert.
+          Bei diesem Abruf erhält GitHub die IP-Adresse meines Servers.
         </p>
         <p>
           GitHub, Inc. (88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA), ein
@@ -136,9 +138,9 @@ export default function Datenschutz() {
           .
         </p>
         <p className="rounded-xl border border-ink-700 bg-ink-850/50 p-4">
-          <strong className="text-mist-200">Wer das nicht möchte:</strong> Der Abruf findet
-          ausschließlich in diesem einen Abschnitt statt. Wird JavaScript im Browser
-          deaktiviert, unterbleibt er vollständig — die übrige Seite bleibt lesbar.
+          <strong className="text-mist-200">Wer das nicht möchte:</strong> Der Abruf erfolgt
+          auf der Startseite. Wird JavaScript im Browser deaktiviert, unterbleibt er
+          vollständig — die übrige Seite bleibt lesbar.
         </p>
       </Abschnitt>
 

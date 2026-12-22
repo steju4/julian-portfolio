@@ -131,3 +131,46 @@ export function useGithub() {
 
   return { ...zustand, neuLaden: () => laden(true) }
 }
+
+/** Die Beitragssumme wird unabhängig von den öffentlichen REST-Daten geladen. */
+export function useGithubContributions() {
+  const [zustand, setZustand] = useState({ daten: null, laedt: true, fehler: false })
+  const laufend = useRef(false)
+
+  const laden = useCallback(async () => {
+    if (laufend.current) return
+    laufend.current = true
+    setZustand((z) => ({ ...z, laedt: true }))
+
+    try {
+      const response = await fetch('/api/github/contributions', {
+        signal: AbortSignal.timeout(15000),
+      })
+      if (!response.ok) throw new Error('contributions-unavailable')
+      const daten = await response.json()
+      if (!Number.isSafeInteger(daten.total) || daten.total < 0 || !Number.isFinite(daten.stand)) {
+        throw new Error('invalid-contribution-total')
+      }
+      setZustand({ daten, laedt: false, fehler: Boolean(daten.stale) })
+    } catch {
+      setZustand((z) => ({ ...z, laedt: false, fehler: true }))
+    } finally {
+      laufend.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    laden()
+    const aktualisieren = () => {
+      if (document.visibilityState === 'visible') laden()
+    }
+    const intervall = setInterval(aktualisieren, 5 * 60 * 1000)
+    document.addEventListener('visibilitychange', aktualisieren)
+    return () => {
+      clearInterval(intervall)
+      document.removeEventListener('visibilitychange', aktualisieren)
+    }
+  }, [laden])
+
+  return { ...zustand, neuLaden: laden }
+}
