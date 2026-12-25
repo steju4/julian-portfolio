@@ -110,9 +110,9 @@ export default function Datenschutz() {
       <Abschnitt titel="Abfrage der GitHub-Daten">
         <p>
           Der Abschnitt „GitHub" auf der Startseite zeigt aktuelle Zahlen zu meinen
-          öffentlichen Projekten. Diese Zahlen werden <strong>direkt vom Browser der
+          öffentlichen Projekten. Diese Zahlen und meine öffentliche GitHub-Aktivität werden <strong>direkt vom Browser der
           Besucherinnen und Besucher</strong> bei der öffentlichen Schnittstelle von GitHub
-          abgerufen. Die anonymisierte Beitragssumme aus meinem öffentlichen GitHub-Profil
+          abgerufen. Die anonymisierte Beitragssumme und die täglichen Beitragszahlen aus meinem öffentlichen GitHub-Profil
           wird serverseitig abgerufen und für 30 Minuten zwischengespeichert.
           Bei diesem Abruf erhält GitHub die IP-Adresse meines Servers.
         </p>

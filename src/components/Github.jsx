@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Activity, RefreshCw, Star, Code2, Users, FolderGit2, GitBranch, TriangleAlert } from 'lucide-react'
 import { useGithub, useGithubContributions } from '../hooks'
 import { relativeZeit, GITHUB_USER } from '../github'
 import { GithubIcon } from './icons'
 import { Section, SectionHeading, Reveal } from './Primitives'
+import GithubHeatmap from './GithubHeatmap'
 
 function LetzteRepos({ repos }) {
   if (!repos?.length) return null
@@ -138,7 +140,9 @@ function Sprachbalken({ sprachen }) {
   )
 }
 
-function Aktivitaet({ eintraege, laedt }) {
+function Aktivitaet({ eintraege, laedt, fehler }) {
+  const [erweitert, setErweitert] = useState(false)
+
   if (laedt) {
     return (
       <ul className="space-y-4">
@@ -155,80 +159,101 @@ function Aktivitaet({ eintraege, laedt }) {
   if (!eintraege?.length) {
     return (
       <p className="text-sm text-mist-500">
-        GitHub liefert für die letzten Tage keine öffentliche Aktivität.
+        {fehler
+          ? 'Die öffentliche GitHub-Aktivität ist gerade nicht vollständig abrufbar.'
+          : 'GitHub meldet für die letzten 30 Tage keine öffentliche Aktivität.'}
       </p>
     )
   }
 
+  const sichtbar = erweitert ? eintraege : eintraege.slice(0, 6)
+
   return (
-    <ol className="space-y-4">
-      {eintraege.slice(0, 6).map((e) => (
-        <li key={e.id} className="flex gap-3">
-          <span
-            aria-hidden="true"
-            className="mt-[7px] size-2 shrink-0 rounded-full bg-beam-400/70 ring-4 ring-beam-400/10"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm leading-snug text-mist-300">
-              {e.text}
-              {e.repo && (
-                <>
-                  {' in '}
+    <>
+      <ol id="github-aktivitaetsliste" className="space-y-4">
+        {sichtbar.map((e) => (
+          <li key={e.id} className="flex gap-3">
+            <span
+              aria-hidden="true"
+              className="mt-[7px] size-2 shrink-0 rounded-full bg-beam-400/70 ring-4 ring-beam-400/10"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm leading-snug wrap-anywhere text-mist-300">
+                {e.text}
+                {e.repo && (
+                  <>
+                    {' in '}
+                    <a
+                      href={e.repoUrl}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="font-medium text-beam-300 transition-colors hover:text-beam-400"
+                    >
+                      {e.repo}
+                    </a>
+                  </>
+                )}
+              </p>
+
+              {e.titel && (
+                <p className="mt-1 text-xs wrap-anywhere text-mist-400">
+                  {e.titel}
+                </p>
+              )}
+
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-mist-500">
+                {e.branch && (
+                  <span
+                    className="inline-flex max-w-[15rem] items-center gap-1 truncate rounded border border-ink-700 bg-ink-800/60 px-1.5 py-0.5 text-mist-400"
+                    title={e.branch}
+                  >
+                    <GitBranch size={10} className="shrink-0" />
+                    {e.branch}
+                  </span>
+                )}
+
+                {e.kurzHash && (
                   <a
-                    href={e.repoUrl}
+                    href={e.commitUrl}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="font-medium text-beam-300 transition-colors hover:text-beam-400"
+                    className="transition-colors hover:text-beam-300"
+                    title="Commit auf GitHub ansehen"
                   >
-                    {e.repo}
+                    {e.kurzHash}
                   </a>
-                </>
-              )}
-            </p>
+                )}
 
-            {e.titel && (
-              <p className="mt-1 truncate text-xs text-mist-400" title={e.titel}>
-                {e.titel}
+                <span className="text-mist-500/80">{relativeZeit(e.zeit)}</span>
               </p>
-            )}
-
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-mist-500">
-              {e.branch && (
-                <span
-                  className="inline-flex max-w-[15rem] items-center gap-1 truncate rounded border border-ink-700 bg-ink-800/60 px-1.5 py-0.5 text-mist-400"
-                  title={e.branch}
-                >
-                  <GitBranch size={10} className="shrink-0" />
-                  {e.branch}
-                </span>
-              )}
-
-              {e.kurzHash && (
-                <a
-                  href={e.commitUrl}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="transition-colors hover:text-beam-300"
-                  title="Commit auf GitHub ansehen"
-                >
-                  {e.kurzHash}
-                </a>
-              )}
-
-              <span className="text-mist-500/80">{relativeZeit(e.zeit)}</span>
-            </p>
-          </div>
-        </li>
-      ))}
-    </ol>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {eintraege.length > 6 && (
+        <button
+          type="button"
+          aria-expanded={erweitert}
+          aria-controls="github-aktivitaetsliste"
+          onClick={() => setErweitert(!erweitert)}
+          className="mt-5 rounded-lg border border-ink-700 px-3 py-2 text-sm text-mist-400 transition-colors hover:border-beam-400/40 hover:text-mist-200"
+        >
+          {erweitert ? 'Weniger anzeigen' : 'Mehr Aktivitäten anzeigen'}
+        </button>
+      )}
+    </>
   )
 }
 
 export default function Github() {
   const { status, daten, fehler, neuLaden } = useGithub()
   const beitraege = useGithubContributions()
+  const [jahr, setJahr] = useState(null)
+  const jahreskalender = useGithubContributions(jahr, jahr !== null)
   const laedt = status === 'laden'
   const aktualisiert = status === 'aktualisiert'
+  const kalender = jahr ? jahreskalender : beitraege
+  const kalenderLaedt = beitraege.laedt || (jahr !== null && jahreskalender.laedt)
 
   return (
     <Section id="github">
@@ -278,12 +303,13 @@ export default function Github() {
                 onClick={() => {
                   neuLaden()
                   beitraege.neuLaden()
+                  if (jahr) jahreskalender.neuLaden()
                 }}
-                disabled={laedt || aktualisiert || beitraege.laedt}
+                disabled={laedt || aktualisiert || kalenderLaedt}
                 aria-label="Daten neu laden"
                 className="grid size-9 place-items-center rounded-lg border border-ink-700 text-mist-500 transition-all hover:border-ink-600 hover:text-mist-200 disabled:opacity-40"
               >
-                <RefreshCw size={14} className={aktualisiert || laedt || beitraege.laedt ? 'animate-spin' : ''} />
+                <RefreshCw size={14} className={aktualisiert || laedt || kalenderLaedt ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>
@@ -326,6 +352,14 @@ export default function Github() {
                 : ' Die Beitragssumme ist gerade nicht verfügbar.')}
             </p>
 
+            <GithubHeatmap
+              jahr={jahr}
+              onJahr={setJahr}
+              kalender={kalender}
+              profilSeit={daten?.profil?.seit}
+              stand={beitraege.daten?.stand ?? daten?.stand}
+            />
+
             {/* Sprachen und Aktivität */}
             <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-12">
               <div>
@@ -343,7 +377,7 @@ export default function Github() {
                 <h3 className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-mist-500">
                   Letzte öffentliche Aktivität
                 </h3>
-                <Aktivitaet eintraege={daten?.aktivitaeten} laedt={laedt} />
+                <Aktivitaet eintraege={daten?.aktivitaeten} laedt={laedt} fehler={fehler || daten?.aktivitaetFehler} />
               </div>
             </div>
           </div>

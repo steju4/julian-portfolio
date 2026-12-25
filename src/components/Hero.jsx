@@ -10,7 +10,7 @@ export default function Hero() {
   return (
     <section
       id="top"
-      className="relative flex min-h-svh items-center px-6 pb-20 pt-32 sm:px-8"
+      className="relative flex min-h-svh items-center overflow-x-clip px-6 pb-20 pt-32 sm:px-8"
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="flex min-w-0 flex-col-reverse items-start gap-14 md:flex-row md:items-center md:justify-between md:gap-16">

@@ -17,6 +17,7 @@ docker compose logs --tail 50
 ```
 
 Docker Compose startet automatisch den internen GitHub-Beitragsdienst. Der
-Endpunkt liefert die Beitragssumme (`total`) und den Abrufzeitpunkt (`stand`)
-als JSON. Ein GitHub-Token oder zusätzlicher veröffentlichter Port ist nicht nötig.
+Endpunkt liefert die Beitragssumme (`total`), die Tageswerte des Kalenders
+(`days`) und den Abrufzeitpunkt (`stand`) als JSON. Mit `?year=2025` lässt sich
+ein Kalenderjahr abrufen. Ein GitHub-Token oder zusätzlicher veröffentlichter Port ist nicht nötig.
 Der Dienst benötigt ausgehenden HTTPS-Zugriff auf `github.com`.

@@ -132,34 +132,42 @@ export function useGithub() {
   return { ...zustand, neuLaden: () => laden(true) }
 }
 
-/** Die Beitragssumme wird unabhängig von den öffentlichen REST-Daten geladen. */
-export function useGithubContributions() {
-  const [zustand, setZustand] = useState({ daten: null, laedt: true, fehler: false })
-  const laufend = useRef(false)
+/** Die Beitragskalender werden unabhängig von den öffentlichen REST-Daten geladen. */
+export function useGithubContributions(jahr = null, aktiv = true) {
+  const [zustand, setZustand] = useState({ jahr, daten: null, laedt: aktiv, fehler: false })
+  const laufend = useRef(null)
 
   const laden = useCallback(async () => {
-    if (laufend.current) return
-    laufend.current = true
-    setZustand((z) => ({ ...z, laedt: true }))
+    if (!aktiv || laufend.current) return
+    const controller = new AbortController()
+    laufend.current = controller
+    const timeout = setTimeout(() => controller.abort(), 15000)
+    setZustand((z) => ({ jahr, daten: z.jahr === jahr ? z.daten : null, laedt: true, fehler: false }))
 
     try {
-      const response = await fetch('/api/github/contributions', {
-        signal: AbortSignal.timeout(15000),
+      const response = await fetch(`/api/github/contributions${jahr ? `?year=${jahr}` : ''}`, {
+        signal: controller.signal,
       })
       if (!response.ok) throw new Error('contributions-unavailable')
       const daten = await response.json()
       if (!Number.isSafeInteger(daten.total) || daten.total < 0 || !Number.isFinite(daten.stand)) {
         throw new Error('invalid-contribution-total')
       }
-      setZustand({ daten, laedt: false, fehler: Boolean(daten.stale) })
+      if (laufend.current === controller) {
+        setZustand({ jahr, daten, laedt: false, fehler: Boolean(daten.stale) })
+      }
     } catch {
-      setZustand((z) => ({ ...z, laedt: false, fehler: true }))
+      if (laufend.current === controller) {
+        setZustand((z) => ({ ...z, laedt: false, fehler: true }))
+      }
     } finally {
-      laufend.current = false
+      clearTimeout(timeout)
+      if (laufend.current === controller) laufend.current = null
     }
-  }, [])
+  }, [jahr, aktiv])
 
   useEffect(() => {
+    if (!aktiv) return
     laden()
     const aktualisieren = () => {
       if (document.visibilityState === 'visible') laden()
@@ -169,8 +177,13 @@ export function useGithubContributions() {
     return () => {
       clearInterval(intervall)
       document.removeEventListener('visibilitychange', aktualisieren)
+      laufend.current?.abort()
+      laufend.current = null
     }
-  }, [laden])
+  }, [laden, aktiv])
 
-  return { ...zustand, neuLaden: laden }
+  return {
+    ...(zustand.jahr === jahr ? zustand : { daten: null, laedt: aktiv, fehler: false }),
+    neuLaden: laden,
+  }
 }

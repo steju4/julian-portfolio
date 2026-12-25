@@ -177,19 +177,25 @@ Sprachen, die zuletzt bearbeiteten Repositories und die letzte öffentliche
 Aktivität. Auch der Hinweis zur letzten öffentlichen GitHub-Aktivität oben im
 Einstiegsbereich stammt aus derselben Abfrage.
 
-Die öffentlichen Repository- und Profildaten holt der Browser der Besucher direkt von
-`api.github.com`. Die Logik liegt in [`src/github.js`](src/github.js).
+Der Browser holt die öffentlichen Repository-, Profil- und Aktivitätsdaten direkt von
+`api.github.com`. Die Liste kombiniert den Ereignisfeed der letzten 30 Tage mit der
+Suche nach öffentlichen Commits auf Standardbranches. GitHub kann Ereignisse verzögert
+liefern. Die Logik liegt in [`src/github.js`](src/github.js).
 
 Die Beitragssumme der letzten zwölf Monate stammt direkt aus dem öffentlich
 sichtbaren GitHub-Beitragskalender (`github.com/users/steju4/contributions`).
 Bei aktivierter Anzeige privater Beiträge auf dem GitHub-Profil sind deren
 anonymisierte Zahlen bereits enthalten. Der interne Docker-Dienst liest die
-Summe aus der Überschrift des Kalenders und liefert sie über
-`/api/github/contributions` als JSON aus. Dafür ist kein GitHub-Token erforderlich.
-Der Dienst speichert erfolgreiche Abfragen 30 Minuten im Arbeitsspeicher, teilt
+Summe und die Tageswerte (Datum, Beitragszahl, Intensitätsstufe) aus dem Kalender
+und liefert sie über `/api/github/contributions` als JSON aus. Mit `?year=2025`
+ist zusätzlich ein Kalenderjahr wählbar. Dafür ist kein GitHub-Token erforderlich.
+Die Heatmap zeigt die Beiträge pro Tag, die Zahl aktiver Tage und die längste
+zusammenhängende Serie. Die Beitragszahlen sind per Maus, Touch und Tastatur abrufbar.
+Der Dienst speichert erfolgreiche Abfragen je Zeitraum 30 Minuten im Arbeitsspeicher, teilt
 gleichzeitige Abrufe und liefert im Fehlerfall den letzten bekannten Stand mit
-Zeitstempel aus. Falls GitHub die Struktur des Kalenders ändert oder kein gültiger
-Stand vorhanden ist, erscheint bei der Beitragssumme ein Hinweis.
+Zeitstempel aus. Die Tageszahlen werden vor der Auslieferung mit der Beitragssumme
+abgeglichen. Falls sich das Kalenderformat ändert, bleibt die Beitragssumme aus
+der Profilüberschrift verfügbar. Bei fehlenden gültigen Daten erscheint ein Hinweis.
 Vite stellt denselben Endpunkt bei `npm run dev` und `npm run preview` bereit.
 
 ### Wie das Kontingent geschont wird

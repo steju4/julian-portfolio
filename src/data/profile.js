@@ -10,7 +10,7 @@ export const person = {
   initials: 'JS',
   role: 'Dualer Informatik-Student',
   tagline:
-    'Zwischen Softwareentwicklung und Künstlicher Intelligenz — ich baue Dinge, die Menschen wirklich weiterbringen.',
+    'Zwischen Softwareentwicklung und Künstlicher Intelligenz — ein Einblick in meine Projekte aus Studium und Freizeit.',
   location: 'Meßkirch, Deutschland',
   course: 'TIK24',
   university: 'DHBW Friedrichshafen',
@@ -291,7 +291,7 @@ export const timeline = [
     period: 'laufend',
     title: 'Ehrenamt im Verein',
     org: 'Musikkapelle Menningen e.V.',
-    text: 'Tenorhorn im Musikverein und Beisitzer im Vorstand. Mitorganisation des Schuppenfests.',
+    text: 'Tenorhorn im Musikverein und Beisitzer in der Vorstandschaft.',
   },
 ]
 

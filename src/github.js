@@ -17,8 +17,9 @@
 const USER = 'steju4'
 const API = 'https://api.github.com'
 
-const CACHE_KEY = 'gh-stats-v1'
+const CACHE_KEY = 'gh-stats-v2'
 const CACHE_TTL = 30 * 60 * 1000 // 30 Minuten
+const AKTIVITAETSZEITRAUM = 30 * 24 * 60 * 60 * 1000
 
 /** Liest den zwischengespeicherten Stand, auch wenn er abgelaufen ist. */
 function readCache() {
@@ -61,7 +62,7 @@ async function holen(pfad, signal) {
 }
 
 /** Wandelt die Roh-Antworten in genau die Werte um, die die Seite anzeigt. */
-function aufbereiten(profil, repos, events) {
+function aufbereiten(profil, repos, aktivitaeten, aktivitaetFehler) {
   const eigene = repos.filter((r) => !r.fork && !r.archived)
 
   const sterne = eigene.reduce((s, r) => s + (r.stargazers_count || 0), 0)
@@ -78,12 +79,6 @@ function aufbereiten(profil, repos, events) {
     .map(([name, anzahl]) => ({ name, anzahl, anteil: gesamt ? anzahl / gesamt : 0 }))
     .sort((a, b) => b.anzahl - a.anzahl)
 
-  const zuletztAktualisiert = eigene
-    .map((r) => r.pushed_at)
-    .filter(Boolean)
-    .sort()
-    .at(-1)
-
   return {
     profil: {
       name: profil.name || profil.login,
@@ -97,8 +92,8 @@ function aufbereiten(profil, repos, events) {
     sterne,
     forks,
     sprachen,
-    zuletztAktualisiert,
-    aktivitaeten: eventsAufbereiten(events),
+    aktivitaeten,
+    aktivitaetFehler,
     topRepos: eigene
       .slice()
       .sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at))
@@ -158,50 +153,126 @@ const EVENT_TEXTE = {
     branch: branchName(e.payload?.ref),
   }),
   PullRequestEvent: (e) => {
-    const pr = e.payload?.pull_request
-    const nummer = pr?.number ? `#${pr.number}` : null
-    if (e.payload?.action === 'closed' && pr?.merged) {
-      return { text: `Pull Request ${nummer ?? ''} zusammengeführt`.trim(), titel: pr?.title }
-    }
-    return {
-      text: `Pull Request ${nummer ?? ''} ${e.payload?.action === 'opened' ? 'geöffnet' : 'aktualisiert'}`.replace('  ', ' ').trim(),
-      titel: pr?.title,
-    }
+    const { action, number, pull_request: pr } = e.payload ?? {}
+    const nummer = number ?? pr?.number
+    const aktion = action === 'merged' || (action === 'closed' && pr?.merged)
+      ? 'zusammengeführt'
+      : { opened: 'geöffnet', reopened: 'wieder geöffnet', closed: 'geschlossen' }[action] ?? 'aktualisiert'
+    return { text: `Pull Request${nummer ? ` #${nummer}` : ''} ${aktion}`, titel: pr?.title }
   },
+  PullRequestReviewEvent: (e) => ({
+    text: 'Pull Request geprüft',
+    titel: e.payload?.pull_request?.title,
+  }),
+  PullRequestReviewCommentEvent: (e) => ({
+    text: 'Pull-Request-Review kommentiert',
+    titel: e.payload?.pull_request?.title,
+  }),
+  PullRequestReviewThreadEvent: (e) => ({
+    text: 'Pull-Request-Review-Diskussion aktualisiert',
+    titel: e.payload?.pull_request?.title,
+  }),
   IssuesEvent: (e) => ({
-    text: `Issue ${e.payload?.action === 'opened' ? 'geöffnet' : 'aktualisiert'}`,
+    text: `Issue ${{ opened: 'geöffnet', reopened: 'wieder geöffnet', closed: 'geschlossen' }[e.payload?.action] ?? 'aktualisiert'}`,
     titel: e.payload?.issue?.title,
   }),
-  IssueCommentEvent: (e) => ({ text: 'Issue kommentiert', titel: e.payload?.issue?.title }),
+  IssueCommentEvent: (e) => ({
+    text: e.payload?.issue?.pull_request ? 'Pull Request kommentiert' : 'Issue kommentiert',
+    titel: e.payload?.issue?.title,
+  }),
+  CommitCommentEvent: (e) => ({ text: 'Commit kommentiert', sha: e.payload?.comment?.commit_id }),
+  DiscussionEvent: (e) => ({
+    text: e.payload?.action === 'created' ? 'Diskussion eröffnet' : 'Diskussion aktualisiert',
+    titel: e.payload?.discussion?.title,
+  }),
+  DiscussionCommentEvent: (e) => ({ text: 'Diskussion kommentiert', titel: e.payload?.discussion?.title }),
+  GollumEvent: () => ({ text: 'Repository-Wiki bearbeitet' }),
+  MemberEvent: (e) => ({
+    text: { added: 'Mitglied hinzugefügt', removed: 'Mitglied entfernt' }[e.payload?.action] ?? 'Mitgliedschaft aktualisiert',
+  }),
   WatchEvent: () => ({ text: 'Repository mit Stern markiert' }),
   ForkEvent: () => ({ text: 'Repository geforkt' }),
-  ReleaseEvent: (e) => ({ text: 'Release veröffentlicht', titel: e.payload?.release?.tag_name }),
+  ReleaseEvent: (e) => ({
+    text: e.payload?.action === 'published' ? 'Release veröffentlicht' : 'Release aktualisiert',
+    titel: e.payload?.release?.tag_name,
+  }),
   PublicEvent: () => ({ text: 'Repository öffentlich gemacht' }),
 }
 
-function eventsAufbereiten(events) {
-  if (!Array.isArray(events)) return []
+function repoUndCommit(repo, sha) {
+  const repoUrl = repo ? `https://github.com/${repo}` : null
+  return {
+    repo: repo.startsWith(`${USER}/`) ? repo.slice(USER.length + 1) : repo,
+    repoUrl,
+    kurzHash: repoUrl && sha ? sha.slice(0, 7) : null,
+    commitUrl: repoUrl && sha ? `${repoUrl}/commit/${sha}` : null,
+  }
+}
 
+function eventsAufbereiten(events) {
   return events
-    .filter((e) => EVENT_TEXTE[e.type])
-    .slice(0, 12)
+    .filter((e) => e.public === true)
     .map((e) => {
-      const info = EVENT_TEXTE[e.type](e)
-      const repo = e.repo?.name ?? ''
-      const kurzHash = e.type === 'PushEvent' && e.payload?.head ? e.payload.head.slice(0, 7) : null
+      const info = Object.hasOwn(EVENT_TEXTE, e.type)
+        ? EVENT_TEXTE[e.type](e)
+        : { text: e.type?.replace(/Event$/, '').replace(/([a-z])([A-Z])/g, '$1 $2') || 'GitHub-Aktivität' }
+      const sha = e.type === 'PushEvent' ? e.payload?.head : info.sha
 
       return {
-        id: e.id,
+        id: `event:${e.id}`,
+        typ: e.type,
         text: info.text,
         branch: info.branch ?? null,
         titel: info.titel ?? null,
-        kurzHash,
-        commitUrl: kurzHash && repo ? `https://github.com/${repo}/commit/${e.payload.head}` : null,
-        repo: repo.replace(`${USER}/`, ''),
-        repoUrl: repo ? `https://github.com/${repo}` : null,
+        ...repoUndCommit(e.repo?.name ?? '', sha),
         zeit: e.created_at,
       }
     })
+}
+
+async function ladeEreignisse(signal) {
+  const events = []
+  // GitHub liefert bis zu 300 Ereignisse mit maximal 100 pro Seite.
+  for (let seite = 1; seite <= 3; seite++) {
+    const ergebnis = await holen(`/users/${USER}/events/public?per_page=100&page=${seite}`, signal)
+      .catch(() => seite === 1 ? null : [])
+    if (!Array.isArray(ergebnis)) return null
+    events.push(...ergebnis)
+    if (ergebnis.length < 100) break
+  }
+  return eventsAufbereiten(events)
+}
+
+async function ladeCommits(signal) {
+  const seit = new Date(Date.now() - AKTIVITAETSZEITRAUM).toISOString().slice(0, 10)
+  const parameter = new URLSearchParams({
+    q: `author:${USER} is:public committer-date:>=${seit}`,
+    sort: 'committer-date',
+    order: 'desc',
+    per_page: '100',
+  })
+  const daten = await holen(`/search/commits?${parameter}`, signal).catch(() => null)
+  if (!Array.isArray(daten?.items)) return null
+
+  return daten.items
+    .filter((c) => c.repository?.private === false && c.repository.full_name && c.sha && c.commit?.committer?.date)
+    .map((c) => ({
+      id: `commit:${c.repository.full_name}:${c.sha}`,
+      typ: 'Commit',
+      text: 'Commit',
+      titel: c.commit.message?.split(/\r?\n/, 1)[0],
+      ...repoUndCommit(c.repository.full_name, c.sha),
+      zeit: c.commit.committer.date,
+    }))
+}
+
+function aktivitaetenZusammenfuehren(events, commits) {
+  const enthalten = new Set(events.filter((e) => e.typ === 'PushEvent' && e.commitUrl).map((e) => e.commitUrl.toLowerCase()))
+  const eintraege = new Map(events.map((e) => [e.id, e]))
+  for (const commit of commits) {
+    if (!enthalten.has(commit.commitUrl.toLowerCase())) eintraege.set(commit.id, commit)
+  }
+  return [...eintraege.values()].sort((a, b) => Date.parse(b.zeit) - Date.parse(a.zeit))
 }
 
 // --- Eine gemeinsame Abfrage für alle Komponenten -------------------------
@@ -219,14 +290,21 @@ export async function ladeGithub({ erzwingen = false } = {}) {
     const timeout = setTimeout(() => controller.abort(), 12000)
 
     try {
-      // events darf fehlschlagen, ohne dass der Rest verloren geht
-      const [profil, repos, events] = await Promise.all([
+      // Der Ereignisfeed enthält nicht jeden Commit. Die Suche ergänzt Commits
+      // auf öffentlichen Standardbranches, auch wenn GitHub keinen Push meldet.
+      const [profil, repos, events, commits] = await Promise.all([
         holen(`/users/${USER}`, controller.signal),
         holen(`/users/${USER}/repos?per_page=100&sort=pushed`, controller.signal),
-        holen(`/users/${USER}/events/public?per_page=100`, controller.signal).catch(() => []),
+        ladeEreignisse(controller.signal),
+        ladeCommits(controller.signal),
       ])
 
-      const daten = aufbereiten(profil, repos, events)
+      const vorher = cache?.data?.aktivitaeten ?? []
+      const aktivitaeten = aktivitaetenZusammenfuehren(
+        events ?? vorher.filter((e) => e.typ !== 'Commit'),
+        commits ?? vorher.filter((e) => e.typ === 'Commit'),
+      )
+      const daten = aufbereiten(profil, repos, aktivitaeten, events === null || commits === null)
       writeCache(daten)
       return { ...daten, ausCache: false, stand: Date.now() }
     } finally {
