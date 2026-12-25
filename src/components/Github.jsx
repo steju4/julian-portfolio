@@ -22,39 +22,38 @@ function LetzteRepos({ repos }) {
               href={r.url}
               target="_blank"
               rel="noreferrer noopener"
-              className="group flex items-center gap-3 rounded-lg px-3 py-2.5 -mx-3 transition-colors duration-200 hover:bg-ink-800/60"
+              className="group -mx-3 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-lg px-3 py-2.5 transition-colors duration-200 hover:bg-ink-800/60 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center"
             >
               {r.sprache ? (
                 <span
                   aria-hidden="true"
-                  className="size-2.5 shrink-0 rounded-full"
+                  className="mt-1.5 size-2.5 rounded-full sm:mt-0"
                   style={{ backgroundColor: farbe(r.sprache) }}
                   title={r.sprache}
                 />
               ) : (
-                <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full border border-ink-600" />
+                <span aria-hidden="true" className="mt-1.5 size-2.5 rounded-full border border-ink-600 sm:mt-0" />
               )}
 
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-mist-300 transition-colors group-hover:text-beam-300">
+              <span>
+                <span className="block text-sm font-medium wrap-anywhere text-mist-300 transition-colors group-hover:text-beam-300 sm:truncate">
                   {r.name}
                 </span>
                 {r.beschreibung && (
-                  <span className="mt-0.5 block truncate text-xs text-mist-500" title={r.beschreibung}>
+                  <span className="mt-0.5 block text-xs wrap-anywhere text-mist-500 sm:truncate" title={r.beschreibung}>
                     {r.beschreibung}
                   </span>
                 )}
               </span>
 
-              {r.sterne > 0 && (
-                <span className="flex shrink-0 items-center gap-1 font-mono text-[11px] text-mist-500">
-                  <Star size={11} />
-                  {r.sterne}
-                </span>
-              )}
-
-              <span className="shrink-0 font-mono text-[11px] text-mist-500/80">
-                {relativeZeit(r.aktualisiert)}
+              <span className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-mist-500 sm:col-start-3">
+                {r.sterne > 0 && (
+                  <span className="inline-flex items-center gap-1">
+                    <Star size={11} />
+                    {r.sterne}
+                  </span>
+                )}
+                <span className="text-mist-500/80">{relativeZeit(r.aktualisiert)}</span>
               </span>
             </a>
           </li>
@@ -123,14 +122,14 @@ function Sprachbalken({ sprachen }) {
 
       <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2.5">
         {sprachen.map((s) => (
-          <li key={s.name} className="flex items-center gap-2 text-sm text-mist-400">
+          <li key={s.name} className="flex max-w-full items-center gap-2 text-sm text-mist-400">
             <span
               aria-hidden="true"
               className="size-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: farbe(s.name) }}
             />
-            {s.name}
-            <span className="font-mono text-xs text-mist-500 tabular-nums">
+            <span className="min-w-0 wrap-anywhere">{s.name}</span>
+            <span className="shrink-0 font-mono text-xs whitespace-nowrap text-mist-500 tabular-nums">
               {Math.round(s.anteil * 100)} %
             </span>
           </li>
@@ -204,11 +203,11 @@ function Aktivitaet({ eintraege, laedt, fehler }) {
               <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-mist-500">
                 {e.branch && (
                   <span
-                    className="inline-flex max-w-[15rem] items-center gap-1 truncate rounded border border-ink-700 bg-ink-800/60 px-1.5 py-0.5 text-mist-400"
+                    className="inline-flex max-w-full items-start gap-1 rounded border border-ink-700 bg-ink-800/60 px-1.5 py-0.5 text-mist-400"
                     title={e.branch}
                   >
-                    <GitBranch size={10} className="shrink-0" />
-                    {e.branch}
+                    <GitBranch size={10} className="mt-0.5 shrink-0" />
+                    <span className="min-w-0 wrap-anywhere">{e.branch}</span>
                   </span>
                 )}
 
@@ -361,7 +360,7 @@ export default function Github() {
             />
 
             {/* Sprachen und Aktivität */}
-            <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-12">
+            <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
               <div>
                 {laedt ? (
                   <div className="h-2.5 w-full animate-pulse rounded-full bg-ink-800" />
